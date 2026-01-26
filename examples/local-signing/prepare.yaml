@@ -1,0 +1,18 @@
+# Namespace and PVC for local signing example
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: local-signing
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: local-models
+  namespace: local-signing
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Mi

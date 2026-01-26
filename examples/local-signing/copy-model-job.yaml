@@ -1,0 +1,77 @@
+# Helper job to copy model files into the PVC
+# 
+# Usage:
+#   1. First, create a tarball of your signed model:
+#      # IMPORTANT: On macOS, use COPYFILE_DISABLE to avoid ._* metadata files!
+#      COPYFILE_DISABLE=1 tar -czvf my-model.tar.gz my-model/
+#   
+#   2. Create a ConfigMap from the tarball (for small models <1MB):
+#      kubectl create configmap model-data -n local-signing --from-file=my-model.tar.gz
+#   
+#   3. Apply this job:
+#      kubectl apply -f copy-model-job.yaml
+#
+# For larger models, see the alternative methods below.
+#
+# NOTE: This job cleans the PVC before extracting to avoid stale files.
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: copy-model
+  namespace: local-signing
+spec:
+  template:
+    spec:
+      containers:
+        - name: copy
+          image: alpine:latest
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "Cleaning PVC (removing old files)..."
+              rm -rf /data/*
+              echo "Extracting model from ConfigMap..."
+              cd /data
+              tar -xzvf /model-source/my-model.tar.gz
+              echo "Contents of /data:"
+              ls -laR /data/
+              echo "Done!"
+          volumeMounts:
+            - name: model-storage
+              mountPath: /data
+            - name: model-source
+              mountPath: /model-source
+      restartPolicy: Never
+      volumes:
+        - name: model-storage
+          persistentVolumeClaim:
+            claimName: local-models
+        - name: model-source
+          configMap:
+            name: model-data
+  backoffLimit: 1
+---
+# Alternative: For larger models, use kubectl cp with a helper pod
+# 
+# apiVersion: v1
+# kind: Pod
+# metadata:
+#   name: model-helper
+#   namespace: local-signing
+# spec:
+#   containers:
+#     - name: helper
+#       image: alpine:latest
+#       command: ["sleep", "3600"]
+#       volumeMounts:
+#         - name: model-storage
+#           mountPath: /data
+#   volumes:
+#     - name: model-storage
+#       persistentVolumeClaim:
+#         claimName: local-models
+#
+# Then run:
+#   kubectl cp my-model/ local-signing/model-helper:/data/my-model/

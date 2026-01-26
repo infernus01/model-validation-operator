@@ -1,0 +1,64 @@
+# ModelValidation CR and test Pod for locally signed model
+#
+# IMPORTANT: Update the certificateIdentity and certificateOidcIssuer
+#            to match YOUR signing identity!
+#
+# Common OIDC issuers:
+#   - Google:    https://accounts.google.com
+#   - GitHub:    https://github.com/login/oauth  
+#   - Microsoft: https://login.microsoftonline.com
+---
+apiVersion: ml.sigstore.dev/v1alpha1
+kind: ModelValidation
+metadata:
+  name: local-signed-model
+  namespace: local-signing
+spec:
+  config:
+    sigstoreConfig:
+      # ================================================
+      # REPLACE THESE WITH YOUR ACTUAL VALUES!
+      # ================================================
+      # 
+      # After running: model_signing sign sigstore ./my-model --signature ./my-model/model.sig
+      # Verify with: model_signing verify sigstore ./my-model \
+      #                --signature ./my-model/model.sig \
+      #                --identity "your.email@gmail.com" \
+      #                --identity_provider "https://accounts.google.com"
+      #
+      # Example for Google account:
+      # certificateIdentity: "YOUR_EMAIL@gmail.com"
+      # certificateOidcIssuer: "https://accounts.google.com"
+      #
+      # Example for GitHub account:
+      certificateIdentity: "sbmbhardwaj01@gmail.com"
+      certificateOidcIssuer: "https://github.com/login/oauth"
+      #
+      # Example for Microsoft account:
+      # certificateIdentity: "your.email@outlook.com"
+      # certificateOidcIssuer: "https://login.microsoftonline.com"
+      #
+  model:
+    path: /data/my-model
+    signaturePath: /data/my-model/model.sig
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: whatever-workload
+  namespace: local-signing
+  labels:
+    validation.ml.sigstore.dev/ml: "local-signed-model"
+spec:
+  containers:
+  - name: whatever-workload
+    image: nginx
+    ports:
+    - containerPort: 80
+    volumeMounts:
+    - name: model-storage
+      mountPath: /data
+  volumes:
+  - name: model-storage
+    persistentVolumeClaim:
+      claimName: local-models
