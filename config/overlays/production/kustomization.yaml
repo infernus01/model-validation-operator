@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
 - ../../default
+- webhook-config.yaml
 
 components:
 - ../../components/webhook
@@ -43,12 +44,3 @@ replacements:
       create: true
     select:
       kind: MutatingWebhookConfiguration
-# ConfigMap for webhook configuration used by webhook-replacements component
-configMapGenerator:
-- literals:
-  - service-name=model-validation-webhook
-  - namespace=model-validation-operator-system
-  - dns-name-short=model-validation-webhook.model-validation-operator-system.svc
-  - dns-name-full=model-validation-webhook.model-validation-operator-system.svc.cluster.local
-  - cert-annotation=model-validation-operator-system/serving-cert
-  name: webhook-config

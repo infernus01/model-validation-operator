@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: webhook-config
+data:
+  service-name: model-validation-webhook
+  namespace: model-validation-operator-system
+  dns-name-short: model-validation-webhook.model-validation-operator-system.svc
+  dns-name-full: model-validation-webhook.model-validation-operator-system.svc.cluster.local
+  cert-annotation: model-validation-operator-system/serving-cert
